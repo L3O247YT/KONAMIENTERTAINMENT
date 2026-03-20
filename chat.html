@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<title>PROJECT CHAT</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #111b21; color: #e9edef; font-family: Arial, sans-serif; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+ 
+  #topBar { background: #202c33; padding: 10px 16px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+  #topBar h2 { font-size: 18px; color: #e9edef; }
+  #topBar button { background: #00a884; border: none; color: white; padding: 7px 14px; border-radius: 20px; cursor: pointer; font-size: 14px; }
+ 
+  #main { display: flex; flex: 1; overflow: hidden; }
+ 
+  #sidebar { width: 320px; background: #111b21; border-right: 1px solid #2a3942; display: flex; flex-direction: column; flex-shrink: 0; }
+  #sidebarTop { background: #202c33; padding: 10px; display: flex; gap: 8px; }
+  #sidebarTop button { flex: 1; background: #00a884; border: none; color: white; padding: 8px; border-radius: 8px; cursor: pointer; font-size: 13px; }
+  #searchBar { padding: 8px 10px; background: #111b21; }
+  #searchBar input { width: 100%; padding: 8px 12px; border-radius: 8px; border: none; background: #202c33; color: #e9edef; font-size: 14px; }
+  #chatList { flex: 1; overflow-y: auto; }
+ 
+  .chatItem { display: flex; align-items: center; padding: 12px 16px; cursor: pointer; border-bottom: 1px solid #2a3942; gap: 12px; }
+  .chatItem:hover { background: #202c33; }
+  .chatItem.active { background: #2a3942; }
+  .chatAvatar { width: 46px; height: 46px; border-radius: 50%; background: #00a884; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+  .chatAvatar.group { background: #0066cc; }
+  .chatInfo { flex: 1; overflow: hidden; }
+  .chatName { font-size: 16px; color: #e9edef; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chatPreview { font-size: 13px; color: #8696a0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+ 
+  #chatPanel { flex: 1; display: flex; flex-direction: column; background: #0b141a; }
+  #chatHeader { background: #202c33; padding: 10px 16px; display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+  #chatHeaderAvatar { width: 40px; height: 40px; border-radius: 50%; background: #00a884; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+  #chatHeaderName { font-size: 16px; font-weight: bold; }
+  #chatHeaderSub { font-size: 12px; color: #8696a0; }
+  .callBtns { margin-left: auto; display: flex; gap: 8px; }
+  .callBtns button { background: #2a3942; border: none; color: white; width: 38px; height: 38px; border-radius: 50%; cursor: pointer; font-size: 18px; display: flex; align-items: center; justify-content: center; }
+  .callBtns button:hover { background: #00a884; }
+ 
+  #messages { flex: 1; overflow-y: auto; padding: 10px 16px; padding-bottom: 20px; display: flex; flex-direction: column; gap: 4px; }
+  .msgBubble { max-width: 65%; padding: 8px 12px; border-radius: 8px; font-size: 14px; line-height: 1.4; word-break: break-word; }
+  .msgBubble.mine { background: #005c4b; align-self: flex-end; border-bottom-right-radius: 2px; }
+  .msgBubble.theirs { background: #202c33; align-self: flex-start; border-bottom-left-radius: 2px; }
+  .msgSender { font-size: 12px; color: #00a884; font-weight: bold; margin-bottom: 2px; }
+  .msgTime { font-size: 11px; color: #8696a0; text-align: right; margin-top: 2px; }
+ 
+  #inputBar { background: #202c33; padding: 10px; display: flex; gap: 8px; align-items: center; flex-shrink: 0; position: sticky; bottom: 0; width: 100%; z-index: 10; }
+  #msgInput { flex: 1; padding: 10px 14px; border-radius: 20px; border: none; background: #2a3942; color: #e9edef; font-size: 15px; }
+  #inputBar button { background: #00a884; border: none; color: white; width: 42px; height: 42px; border-radius: 50%; cursor: pointer; font-size: 18px; display: flex; align-items: center; justify-content: center; }
+  #recordBtn.recording { background: #dc3545; }
+ 
+  #emptyState { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #8696a0; gap: 10px; }
+  #emptyState h3 { font-size: 20px; color: #e9edef; }
+ 
+  .modal { display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.6); z-index: 999; align-items: center; justify-content: center; }
+  .modal.open { display: flex; }
+  .modalBox { background: #202c33; border-radius: 12px; padding: 24px; width: 90%; max-width: 360px; }
+  .modalBox h3 { margin-bottom: 16px; color: #e9edef; }
+  .modalBox input { width: 100%; padding: 10px; border-radius: 8px; border: none; background: #2a3942; color: #e9edef; font-size: 15px; margin-bottom: 10px; }
+  .modalBox button { width: 100%; padding: 10px; border: none; border-radius: 8px; cursor: pointer; font-size: 15px; margin-top: 6px; }
+  .btnGreen { background: #00a884; color: white; }
+  .btnRed   { background: #dc3545; color: white; }
+  .btnGrey  { background: #2a3942; color: #e9edef; }
+  .friendItem { display: flex; align-items: center; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #2a3942; }
+  .friendItem button { width: auto; padding: 6px 12px; font-size: 13px; margin-top: 0; }
+ 
+  /* INCOMING CALL */
+  #incomingCall { display: none; position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); background: #202c33; border-radius: 16px; padding: 20px 28px; z-index: 2000; text-align: center; box-shadow: 0 4px 24px rgba(0,0,0,0.5); min-width: 280px; }
+  #incomingCall.show { display: block; }
+  #incomingCall h3 { margin-bottom: 6px; }
+  #incomingCall p { color: #8696a0; margin-bottom: 16px; font-size: 14px; }
+  #incomingCall .callActions { display: flex; gap: 16px; justify-content: center; }
+  #incomingCall .callActions button { width: 56px; height: 56px; border-radius: 50%; border: none; font-size: 24px; cursor: pointer; }
+ 
+  /* ACTIVE CALL SCREEN */
+  #callScreen { display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: #111b21; z-index: 3000; flex-direction: column; }
+  #callScreen.show { display: flex; }
+  #callTopBar { width: 100%; background: #202c33; padding: 14px 20px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+  #callTopBar h3 { font-size: 16px; }
+  #callTimer { font-size: 14px; color: #8696a0; }
+  #videoGrid { flex: 1; min-height: 0; display: flex; flex-wrap: wrap; gap: 8px; padding: 16px; justify-content: center; align-items: center; width: 100%; overflow-y: auto; }
+  .videoTile { background: #202c33; border-radius: 12px; overflow: hidden; position: relative; display: flex; align-items: center; justify-content: center; min-width: 140px; min-height: 140px; flex: 1; max-width: 320px; }
+  .videoTile video { width: 100%; height: 100%; object-fit: cover; }
+  .videoTile .tileLabel { position: absolute; bottom: 8px; left: 8px; background: rgba(0,0,0,0.5); padding: 3px 8px; border-radius: 8px; font-size: 12px; }
+  .videoTile .avatarFallback { font-size: 48px; }
+  #callControls { background: #202c33; padding: 16px 16px 32px 16px; display: flex; gap: 16px; justify-content: center; width: 100%; flex-shrink: 0; position: relative; z-index: 10; }
+  .ctrlBtn { width: 56px; height: 56px; border-radius: 50%; border: none; font-size: 22px; cursor: pointer; background: #2a3942; color: white; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .ctrlBtn.danger { background: #dc3545; }
+  .ctrlBtn.muted  { background: #555; }
+ 
+  @media (max-width: 600px) {
+    #sidebar { width: 100%; display: flex; }
+    #chatPanel { display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 100; }
+    #chatPanel.mobileOpen { display: flex; }
+    #sidebar.mobileHidden { display: none; }
+    #backMobile { display: flex !important; }
+    .videoTile { min-width: 120px; min-height: 120px; }
+    #callControls { gap: 10px; padding: 12px 12px 32px 12px; }
+    .ctrlBtn { width: 48px; height: 48px; font-size: 20px; }
+  }
+  #backMobile { display: none; background: none; border: none; color: #e9edef; font-size: 22px; cursor: pointer; margin-right: 8px; }
+</style>
+</head>
+<body>
+ 
+<div id="topBar">
+  <h2>KChat(KonamiCHAT)</h2>
+  <button onclick="window.location.href='/'">← Back to KonamiX</button>
+</div>
+ 
+<div id="main">
+  <div id="sidebar">
+    <div id="sidebarTop">
+      <button onclick="openAddFriend()">➕ Add Friend</button>
+      <button onclick="openCreateGroup()">👥 New Group</button>
+    </div>
+    <div id="searchBar">
+      <input id="searchInput" placeholder="Search chats..." oninput="filterChats()">
+    </div>
+    <div id="chatList"></div>
+  </div>
+ 
+  <div id="chatPanel">
+    <div id="emptyState">
+      <h3>KChat
+        (KonamiCHAT)
+      </h3>
+      <p>Select a chat to start messaging</p>
+    </div>
+    <div id="activeChatWrap" style="display:none; flex-direction:column; flex:1; overflow:hidden; position:relative;">
+      <div id="chatHeader">
+        <button id="backMobile" onclick="closeMobileChat()">‹</button>
+        <div id="chatHeaderAvatar">👤</div>
+        <div>
+          <div id="chatHeaderName"></div>
+          <div id="chatHeaderSub"></div>
+        </div>
+        <div class="callBtns">
+          <button onclick="startCall('voice')" title="Voice call">📞</button>
+          <button onclick="startCall('video')" title="Video call">📹</button>
+        </div>
+      </div>
+      <div id="messages"></div>
+      <div id="inputBar">
+        <button id="recordBtn" onclick="toggleRecord()" title="Voice message">🎙</button>
+        <input id="msgInput" placeholder="Type a message..." autocomplete="off">
+        <button onclick="sendMessage()">➤</button>
+      </div>
+    </div>
+  </div>
+</div>
+ 
+<!-- ADD FRIEND MODAL -->
+<div class="modal" id="addFriendModal">
+  <div class="modalBox">
+    <h3>➕ Add Friend</h3>
+    <input id="friendUsernameInput" placeholder="Enter username...">
+    <div id="friendRequestList" style="max-height:200px;overflow-y:auto;margin-bottom:10px;"></div>
+    <button class="btnGreen" onclick="sendFriendRequest()">Send Request</button>
+    <button class="btnGrey" onclick="closeModal('addFriendModal')">Cancel</button>
+  </div>
+</div>
+ 
+<!-- CREATE GROUP MODAL -->
+<div class="modal" id="createGroupModal">
+  <div class="modalBox">
+    <h3>👥 Create Group</h3>
+    <input id="groupNameInput" placeholder="Group name...">
+    <p style="font-size:13px;color:#8696a0;margin-bottom:8px;">Select friends to add:</p>
+    <div id="friendsCheckList" style="max-height:180px;overflow-y:auto;margin-bottom:10px;"></div>
+    <button class="btnGreen" onclick="createGroup()">Create</button>
+    <button class="btnGrey" onclick="closeModal('createGroupModal')">Cancel</button>
+  </div>
+</div>
+ 
+<!-- INCOMING CALL -->
+<div id="incomingCall">
+  <h3 id="incomingCallName">Someone</h3>
+  <p id="incomingCallType">is calling you...</p>
+  <div class="callActions">
+    <button style="background:#dc3545;" onclick="declineCall()">📵</button>
+    <button style="background:#00a884;" onclick="acceptCall()">📞</button>
+  </div>
+</div>
+ 
+<!-- ACTIVE CALL SCREEN -->
+<div id="callScreen">
+  <div id="callTopBar">
+    <h3 id="callTitle">Call</h3>
+    <span id="callTimer">00:00</span>
+  </div>
+  <div id="videoGrid"></div>
+  <div id="callControls">
+    <button class="ctrlBtn" id="muteBtn" onclick="toggleMute()">🎙</button>
+    <button class="ctrlBtn" id="cameraBtn" onclick="toggleCamera()">📹</button>
+    <button class="ctrlBtn danger" onclick="endCall()">📵</button>
+  </div>
+</div>
+ 
+<script src="/socket.io/socket.io.js"></script>
+<script src="chat.js"></script>
+</body>
+</html
